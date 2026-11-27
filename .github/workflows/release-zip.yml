@@ -1,15 +1,36 @@
 name: Package Shaders Zip
+
 on:
   push:
-    tags:
-      - 'v*'
+  tags:
+    - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_suffix:
+        description: 版本后缀（留空自动用时间戳）
+        required: false
+        default: ''
 
 jobs:
   package:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # 必须！否则无法推送tag、创建release
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 拉全历史，打tag需要
+
+      - name: Generate version tag
+        id: genver
+        run: |
+          if [ -n "${{ github.event.inputs.version_suffix }}" ]; then
+            TAG="v${{ github.event.inputs.version_suffix }}"
+          else
+            TAG="v$(date +%Y%m%d%H%M)"
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
 
       - name: Create shaders.zip + sha256
         run: |
@@ -23,9 +44,18 @@ jobs:
           cd ..
           sha256sum shaders.zip > shaders.zip.sha256
 
-      - name: Attach artifacts to Release
+      - name: Create & push tag
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git tag ${{ steps.genver.outputs.tag }}
+          git push origin ${{ steps.genver.outputs.tag }}
+
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.genver.outputs.tag }}
+          name: Shaders ${{ steps.genver.outputs.tag }}
           files: |
             shaders.zip
             shaders.zip.sha256
