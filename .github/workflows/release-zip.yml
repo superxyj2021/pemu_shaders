@@ -2,12 +2,12 @@ name: Package Shaders Zip
 
 on:
   push:
-  tags:
-    - 'v*'
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       version_suffix:
-        description: 版本后缀（留空自动用时间戳）
+        description: 版本后缀（留空自动用时间戳，直接填1.0.0就生成v1.0.0）
         required: false
         default: ''
 
@@ -15,12 +15,12 @@ jobs:
   package:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # 必须！否则无法推送tag、创建release
+      contents: write
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # 拉全历史，打tag需要
+          fetch-depth: 0
 
       - name: Generate version tag
         id: genver
